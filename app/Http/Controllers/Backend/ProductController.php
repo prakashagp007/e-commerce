@@ -166,4 +166,79 @@ public function update(Request $request, $id)
     }
 
 
+    public function index(Request $request)
+    {
+        $query = Product::with('category');
+
+        // Search
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        // Category filter
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->category);
+        }
+
+        // Stock filter
+        if ($request->filled('stock')) {
+
+            if ($request->stock === 'in_stock') {
+                $query->where('status', 1);
+            }
+
+            if ($request->stock === 'out_stock') {
+                $query->where('status', 0);
+            }
+        }
+
+        // Minimum price
+        if ($request->filled('min_price')) {
+            $query->where('price', '>=', $request->min_price);
+        }
+
+        // Maximum price
+        if ($request->filled('max_price')) {
+            $query->where('price', '<=', $request->max_price);
+        }
+
+        // Sorting
+        switch ($request->sort) {
+
+            case 'price_low':
+                $query->orderBy('price', 'asc');
+                break;
+
+            case 'price_high':
+                $query->orderBy('price', 'desc');
+                break;
+
+            case 'name_az':
+                $query->orderBy('name', 'asc');
+                break;
+
+            case 'name_za':
+                $query->orderBy('name', 'desc');
+                break;
+
+            default:
+                $query->latest();
+                break;
+        }
+
+        // Pagination
+        $products = $query
+            ->paginate(9)
+            ->withQueryString();
+
+        // Categories
+        $categories = Category::orderBy('name', 'asc')->get();
+
+        return view('frontend.product_page.index', compact(
+            'products',
+            'categories'
+        ));
+    }
+
+
 }

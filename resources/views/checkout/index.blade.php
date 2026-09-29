@@ -4,6 +4,7 @@
 
 <head>
     <title>Checkout</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 
@@ -94,31 +95,72 @@
 
                 {{-- Right: Order Summary --}}
                 {{-- Right: Order Summary --}}
+                {{-- Right: Order Summary --}}
                 <div class="col-md-5">
                     <div class="card">
                         <div class="card-header"><strong>Order Summary</strong></div>
                         <div class="card-body">
 
                             @if (isset($buyNow))
-                                {{-- Buy Now flow - single product only --}}
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span>{{ $buyNow['product']->name }} × {{ $buyNow['quantity'] }}</span>
-                                    <span>₹{{ number_format($buyNow['total'], 2) }}</span>
+                                {{-- Buy Now flow --}}
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <div class="fw-semibold">{{ $buyNow['product']->name }}</div>
+                                        {{-- Quantity controls --}}
+                                        <div class="d-flex align-items-center mt-2">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                onclick="changeQty('buynow', -1, {{ $buyNow['product']->qty }}, {{ $buyNow['product']->price }})">−</button>
+                                            <span class="mx-3 fw-bold" id="qty_buynow">{{ $buyNow['quantity'] }}</span>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                onclick="changeQty('buynow', 1, {{ $buyNow['product']->qty }}, {{ $buyNow['product']->price }})">+</button>
+                                        </div>
+                                    </div>
+                                    <span class="fw-bold" id="price_buynow">
+                                        ₹{{ number_format($buyNow['total'], 2) }}
+                                    </span>
                                 </div>
                             @else
                                 {{-- Normal Cart flow --}}
                                 @foreach ($cartItems as $item)
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <span>{{ $item->product->name }} × {{ $item->quantity }}</span>
-                                        <span>₹{{ number_format($item->product->price * $item->quantity, 2) }}</span>
+                                    <div class="d-flex justify-content-between align-items-center mb-3"
+                                        id="item_row_{{ $item->id }}">
+                                        <div>
+                                            <div class="fw-semibold">{{ $item->product->name }}</div>
+                                            <div class="d-flex align-items-center mt-2">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                    onclick="updateCart({{ $item->id }}, -1, {{ $item->product->qty }}, {{ $item->product->price }})">−</button>
+                                                <span class="mx-3 fw-bold"
+                                                    id="qty_{{ $item->id }}">{{ $item->quantity }}</span>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                    onclick="updateCart({{ $item->id }}, 1, {{ $item->product->qty }}, {{ $item->product->price }})">+</button>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="fw-bold" id="price_{{ $item->id }}">
+                                                ₹{{ number_format($item->product->price * $item->quantity, 2) }}
+                                            </div>
+                                            {{-- AJAX Remove --}}
+                                            <button type="button" class="btn btn-sm btn-link text-danger p-0 mt-1"
+                                                onclick="removeItem({{ $item->id }}, '{{ route('cart.remove', $item->id) }}')">
+                                                🗑 Remove
+                                            </button>
+                                        </div>
                                     </div>
+                                    <hr class="my-2">
                                 @endforeach
+
+                                {{-- Empty message --}}
+                                <div id="empty_msg" style="display:none;" class="text-center text-muted py-3">
+                                    <i>Cart empty ah irukku!</i>
+                                </div>
                             @endif
 
                             <hr>
                             <div class="d-flex justify-content-between">
                                 <strong>Total</strong>
-                                <strong class="text-success">₹{{ number_format($total, 2) }}</strong>
+                                <strong class="text-success" id="grand_total">
+                                    ₹{{ number_format($total, 2) }}
+                                </strong>
                             </div>
                             <div class="d-flex justify-content-between text-muted small">
                                 <span>Delivery</span>
@@ -147,8 +189,112 @@
     </div>
 
     <script>
+        // ── Payment toggle ─────────────────────────────────────────
         function togglePayment(val) {
             document.getElementById('upi_section').style.display = val === 'upi' ? 'block' : 'none';
+        }
+
+        // ── Cart prices & qty ──────────────────────────────────────
+        const cartPrices = {
+            @foreach ($cartItems ?? [] as $item)
+                {{ $item->id }}: {{ $item->product->price }},
+            @endforeach
+        };
+
+        const cartQtys = {
+            @foreach ($cartItems ?? [] as $item)
+                {{ $item->id }}: {{ $item->quantity }},
+            @endforeach
+        };
+
+        // ── Update quantity ────────────────────────────────────────
+        function updateCart(itemId, change, maxQty, price) {
+            let current = cartQtys[itemId];
+            let newQty = current + change;
+
+            if (newQty < 1 || newQty > maxQty) return;
+
+            cartQtys[itemId] = newQty;
+
+            document.getElementById('qty_' + itemId).innerText = newQty;
+            document.getElementById('price_' + itemId).innerText =
+                '₹' + (price * newQty).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2
+                });
+
+            recalcTotal();
+
+            // DB update
+            fetch(`/cart/update/${itemId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({
+                    quantity: newQty
+                })
+            });
+        }
+
+        // ── Remove item ────────────────────────────────────────────
+        function removeItem(itemId, routeUrl) {
+            if (!confirm('do you want remove this item?')) return;
+
+            fetch(routeUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'X-HTTP-Method-Override': 'DELETE'
+                }
+            }).then(res => {
+                if (res.ok || res.redirected) {
+                    // UI la hide pannu
+                    document.getElementById('item_row_' + itemId).remove();
+                    delete cartQtys[itemId];
+                    delete cartPrices[itemId];
+                    recalcTotal();
+
+                    // Cart empty ah irundha — redirect
+                    if (Object.keys(cartQtys).length === 0) {
+                        document.getElementById('grand_total').innerText = '₹0.00';
+                        document.getElementById('empty_msg').style.display = 'block';
+                    }
+                }
+            });
+        }
+
+        // ── Grand total recalc ─────────────────────────────────────
+        function recalcTotal() {
+            let total = 0;
+            for (let id in cartQtys) {
+                total += cartQtys[id] * cartPrices[id];
+            }
+            document.getElementById('grand_total').innerText =
+                '₹' + total.toLocaleString('en-IN', {
+                    minimumFractionDigits: 2
+                });
+        }
+
+        // ── Buy Now qty ────────────────────────────────────────────
+        let buyNowQty = {{ $buyNow['quantity'] ?? 1 }};
+        let buyNowPrice = {{ isset($buyNow) ? $buyNow['product']->price : 0 }};
+
+        function changeQty(type, change, maxQty, price) {
+            let newQty = buyNowQty + change;
+            if (newQty < 1 || newQty > maxQty) return;
+
+            buyNowQty = newQty;
+            document.getElementById('qty_buynow').innerText = newQty;
+            document.getElementById('price_buynow').innerText =
+                '₹' + (price * newQty).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2
+                });
+            document.getElementById('grand_total').innerText =
+                '₹' + (price * newQty).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2
+                });
         }
     </script>
 </body>

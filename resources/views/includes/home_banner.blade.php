@@ -1,81 +1,58 @@
-<section class="hero-slider">
 
-    <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel">
+<!-- ================= HERO SECTION ================= -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
 
-        <div class="carousel-inner">
+            <div class="col-lg-6">
+                <span class="hero-badge">
+                    ✨ Quality Products at Best Prices
+                </span>
 
-            <!-- Slide 1 -->
-            <div class="carousel-item active">
-                <div class="slide slide-1">
-                    <div class="container">
-                        <div class="hero-content">
-                            <span>NEW COLLECTION 2026</span>
-                            <h1>Upgrade Your Style Today</h1>
-                            <p>
-                                Discover premium products with exclusive offers and fast delivery.
-                            </p>
+                <h1>
+                    Find Everything You Need
+                    <span>In One Place</span>
+                </h1>
 
-                            <a href="#" class="btn-shop">
-                                Shop Now
-                            </a>
-                        </div>
-                    </div>
+                <p>
+                    Explore our wide range of quality products with
+                    affordable prices, reliable service and easy shopping.
+                </p>
+
+                <div class="hero-buttons">
+                    <a href="#productcards" class="btn btn-warning hero-btn">
+                        Shop Now <i class="bi bi-arrow-right"></i>
+                    </a>
+
+                    <a href="#why-us" class="btn btn-outline-dark hero-outline-btn">
+                        Why Choose Us?
+                    </a>
                 </div>
             </div>
 
-            <!-- Slide 2 -->
-            <div class="carousel-item">
-                <div class="slide slide-2">
-                    <div class="container">
-                        <div class="hero-content">
-                            <span>MEGA SALE</span>
-                            <h1>Up To 70% OFF</h1>
-                            <p>
-                                Grab the latest deals before they're gone.
-                            </p>
+            <div class="col-lg-6 text-center">
+                <div class="hero-image-wrapper">
 
-                            <a href="#" class="btn-shop">
-                                Explore Deals
-                            </a>
-                        </div>
+                    @if ($data->count())
+                        <img src="{{ asset('uploads/products/' . $data->first()->image) }}"
+                            alt="{{ $data->first()->name }}" class="hero-product-image">
+                    @else
+                        <i class="bi bi-bag hero-placeholder"></i>
+                    @endif
+
+                    <div class="floating-card card-one">
+                        <i class="bi bi-check-circle-fill"></i>
+                        Quality Products
                     </div>
-                </div>
-            </div>
 
-            <!-- Slide 3 -->
-            <div class="carousel-item">
-                <div class="slide slide-3">
-                    <div class="container">
-                        <div class="hero-content">
-                            <span>LIMITED OFFER</span>
-                            <h1>Premium Quality Products</h1>
-                            <p>
-                                Trusted by thousands of happy customers.
-                            </p>
-
-                            <a href="#" class="btn-shop">
-                                View Collection
-                            </a>
-                        </div>
+                    <div class="floating-card card-two">
+                        <i class="bi bi-truck"></i>
+                        Easy Shopping
                     </div>
+
                 </div>
             </div>
 
         </div>
-
-        <!-- Controls -->
-        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
-
-            <span class="carousel-control-prev-icon"></span>
-
-        </button>
-
-        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
-
-            <span class="carousel-control-next-icon"></span>
-
-        </button>
-
     </div>
-
 </section>

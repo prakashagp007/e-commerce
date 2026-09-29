@@ -19,7 +19,7 @@
             <!-- Logo -->
             <div class="col-lg-2 col-md-3 col-6">
                 <a href="#" class="logo">
-                    GP Shoopie
+                    Shoppie
                 </a>
             </div>
 
@@ -89,7 +89,7 @@
                 <ul class="navbar-nav mx-auto">
 
                     <li class="nav-item">
-                        <a class="nav-link active" href="#">Home</a>
+                        <a class="nav-link active" href="{{ route('home') }}">Home</a>
                     </li>
 
                     <li class="nav-item dropdown">
@@ -115,12 +115,10 @@
                         </ul>
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">New Arrivals</a>
-                    </li>
+
 
                     <li class="nav-item">
-                        <a class="nav-link" href="#">Best Sellers</a>
+                        <a class="nav-link" href="{{ route('products.index') }}">Products</a>
                     </li>
 
                     <li class="nav-item">

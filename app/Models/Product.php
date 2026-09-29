@@ -15,7 +15,8 @@ class Product extends Model
         'qty',
         'image',
         'description',
-        'status'
+        'status',
+        'category_id'
     ];
     // app/Models/Product.php - relationship add pannunga
 public function category()

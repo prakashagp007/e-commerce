@@ -37,6 +37,8 @@ Route::get('/product/{id}', [ProductController::class, 'show'])->name('products.
 Route::delete('/product/{id}', [ProductController::class, 'delete'])->name('products.destroy');
 Route::get('/product/{id}/edit', [ProductController::class, 'edit'])
     ->name('products.edit');
+    Route::get('/products', [ProductController::class, 'index'])
+    ->name('products.index');
 
 
 

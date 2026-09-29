@@ -30,7 +30,7 @@
                             <p class="text-warning fw-bold mb-2">
                                 ₹{{ number_format($product->price, 2) }}
                             </p>
-                            <a href="{{ route('product.single', $product->slug) }}"
+                            <a href="{{ route('singleproduct.show', $product->slug) }}"
                                 class="btn btn-sm btn-outline-warning w-100">
                                 View Product
                             </a>
